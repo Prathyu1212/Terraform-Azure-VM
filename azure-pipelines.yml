@@ -1,0 +1,14 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+
+- script: |
+    echo "Pipeline Started"
+    pwd
+    ls -la
+  displayName: "Verify Repository"
