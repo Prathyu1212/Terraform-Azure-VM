@@ -1,14 +1,113 @@
+variables:
+- group: Terraform-Secrets
+
+- name: terraformVersion
+  value: '1.9.8'
+
 trigger:
 - main
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: 'ubuntu-latest'
+
+variables:
+  terraformVersion: '1.9.8'
 
 steps:
+
+#---------------------------------------
+# Checkout Source Code
+#---------------------------------------
+
 - checkout: self
 
-- script: |
-    echo "Pipeline Started"
-    pwd
-    ls -la
-  displayName: "Verify Repository"
+#---------------------------------------
+# Install Terraform
+#---------------------------------------
+
+- task: TerraformInstaller@1
+  displayName: 'Install Terraform'
+
+  inputs:
+    terraformVersion: $(terraformVersion)
+
+#---------------------------------------
+# Terraform Init
+#---------------------------------------
+
+- task: TerraformTaskV4@4
+  displayName: 'Terraform Init'
+
+  inputs:
+
+    provider: 'azurerm'
+
+    command: 'init'
+
+    backendServiceArm: 'Azure-ServiceConnection'
+
+    backendAzureRmResourceGroupName: 'terraform-rg'
+
+    backendAzureRmStorageAccountName: 'tfstateprathyu'
+
+    backendAzureRmContainerName: 'tfstate'
+
+    backendAzureRmKey: 'terraform.tfstate'
+
+#---------------------------------------
+# Terraform Validate
+#---------------------------------------
+
+- task: TerraformTaskV4@4
+  displayName: 'Terraform Validate'
+
+  inputs:
+
+    provider: 'azurerm'
+
+    command: 'validate'
+
+#---------------------------------------
+# Terraform Plan
+#---------------------------------------
+
+- task: TerraformTaskV4@4
+
+  displayName: 'Terraform Plan'
+
+  inputs:
+
+    provider: 'azurerm'
+
+    command: 'plan'
+
+    environmentServiceNameAzureRM: 'Azure-ServiceConnection'
+
+  env:
+    TF_VAR_subscription_id: $(ARM_SUBSCRIPTION_ID)
+    TF_VAR_location: $(LOCATION)
+    TF_VAR_resource_group_name: $(RESOURCE_GROUP_NAME)
+    TF_VAR_admin_username: $(VM_ADMIN_USERNAME)
+    TF_VAR_admin_password: $(VM_ADMIN_PASSWORD)
+#---------------------------------------
+# Terraform Apply
+#---------------------------------------
+
+- task: TerraformTaskV4@4
+
+  displayName: 'Terraform Apply'
+
+  inputs:
+
+    provider: 'azurerm'
+
+    command: 'apply'
+
+    environmentServiceNameAzureRM: 'Azure-ServiceConnection'
+
+  env:
+    TF_VAR_subscription_id: $(ARM_SUBSCRIPTION_ID)
+    TF_VAR_location: $(LOCATION)
+    TF_VAR_resource_group_name: $(RESOURCE_GROUP_NAME)
+    TF_VAR_admin_username: $(VM_ADMIN_USERNAME)
+    TF_VAR_admin_password: $(VM_ADMIN_PASSWORD)
